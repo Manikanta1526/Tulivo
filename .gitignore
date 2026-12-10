@@ -1,0 +1,9 @@
+﻿target/
+.mvn/
+*.jar
+node_modules/
+build/
+dist/
+.env
+.idea/
+.vscode/
