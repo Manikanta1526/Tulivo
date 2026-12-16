@@ -1,8 +1,14 @@
-
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { PRODUCT_ASSET_IMAGES, TULIVO_LOGO } from "./utils/products";
 import "./Login.css";
 
 const API_URL = "http://localhost:8080/api/auth";
+
+const LOGIN_QUOTES = [
+  "Hand-wrapped silk thread & kundan artistry.",
+  "Every piece finished in intimate small batches.",
+  "Direct studio updates from approval to dispatch.",
+];
 
 export default function Login({ onSuccess, onClose }) {
   const [mode, setMode] = useState("login");
@@ -13,6 +19,14 @@ export default function Login({ onSuccess, onClose }) {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [quoteIndex, setQuoteIndex] = useState(0);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setQuoteIndex((prev) => (prev + 1) % LOGIN_QUOTES.length);
+    }, 3200);
+    return () => clearInterval(timer);
+  }, []);
 
   async function getCsrfToken() {
     const response = await fetch(`${API_URL}/csrf`, {
@@ -48,9 +62,7 @@ export default function Login({ onSuccess, onClose }) {
 
     try {
       const csrfToken = await getCsrfToken();
-
-      const endpoint =
-        mode === "login" ? "/login" : "/register";
+      const endpoint = mode === "login" ? "/login" : "/register";
 
       const body =
         mode === "login"
@@ -76,20 +88,19 @@ export default function Login({ onSuccess, onClose }) {
       if (!response.ok) {
         throw new Error(
           data.message ||
-          (response.status === 409
-            ? "An account with this email already exists."
-            : "Something went wrong. Please try again.")
+            (response.status === 409
+              ? "An account with this email already exists."
+              : "Something went wrong. Please try again.")
         );
       }
 
       if (mode === "register") {
-        setMessage("Account created successfully! Please log in.");
+        setMessage("Account created successfully! Please sign in.");
         setMode("login");
         setPassword("");
         return;
       }
 
-      // Confirm the server recognizes the authenticated session.
       const userResponse = await fetch(`${API_URL}/me`, {
         credentials: "include",
       });
@@ -101,7 +112,6 @@ export default function Login({ onSuccess, onClose }) {
       }
 
       const user = await userResponse.json();
-
       setMessage("Welcome back!");
 
       if (onSuccess) {
@@ -110,7 +120,7 @@ export default function Login({ onSuccess, onClose }) {
     } catch (err) {
       setError(
         err.message ||
-        "Unable to connect to Tulivo. Check that the backend is running."
+          "Unable to connect to Tulivo. Check that the backend is running."
       );
     } finally {
       setLoading(false);
@@ -118,24 +128,65 @@ export default function Login({ onSuccess, onClose }) {
   }
 
   return (
-    <div className="auth-page">
+    <div
+      className="auth-page"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Sign in to Tulivo"
+    >
       <section className="auth-visual">
-        <div className="auth-brand">
-          <span className="auth-brand-mark">T</span>
-          <span>tulivo</span>
-        </div>
+        <div className="auth-visual-frame">
+          <div className="auth-brand">
+            <img
+              src={TULIVO_LOGO}
+              alt="Tulivo logo"
+              className="auth-brand-logo"
+            />
+            <div>
+              <span>
+                TULIV<strong className="auth-brand-o">O</strong>
+              </span>
+              <small>The Finest Ever Made</small>
+            </div>
+          </div>
 
-        <div className="auth-visual-content">
-          <span className="auth-eyebrow">A LITTLE MORE YOU</span>
-          <h1>Find your next favourite.</h1>
-          <p>
-            Thoughtful finds, beautiful details, and a shopping
-            experience made just for you.
-          </p>
-        </div>
+          <div className="auth-visual-content">
+            <span className="auth-eyebrow">PRIVATE ATELIER ACCESS</span>
+            <h1>
+              Heirloom craft,
+              <br />
+              <em>made for keeps.</em>
+            </h1>
 
-        <div className="auth-visual-footer">
-          DISCOVER SOMETHING BEAUTIFUL
+            <p className="auth-live-quote" key={LOGIN_QUOTES[quoteIndex]}>
+              {LOGIN_QUOTES[quoteIndex]}
+            </p>
+
+            <div className="auth-visual-gallery" aria-hidden="true">
+              <div className="auth-gallery-tile">
+                <img src={PRODUCT_ASSET_IMAGES.bridalBangles} alt="" />
+                <span>Bridal Sets</span>
+              </div>
+              <div className="auth-gallery-tile offset">
+                <img src={PRODUCT_ASSET_IMAGES.bangles} alt="" />
+                <span>Silk Bangles</span>
+              </div>
+              <div className="auth-gallery-tile">
+                <img src={PRODUCT_ASSET_IMAGES.earrings} alt="" />
+                <span>Earrings</span>
+              </div>
+              <div className="auth-gallery-tile offset">
+                <img src={PRODUCT_ASSET_IMAGES.sareePins} alt="" />
+                <span>Saree Pins</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="auth-hallmarks">
+            <span>✦ Handcrafted in India</span>
+            <span>✦ Member Pricing</span>
+            <span>✦ Live Dispatch Tracking</span>
+          </div>
         </div>
       </section>
 
@@ -145,37 +196,45 @@ export default function Login({ onSuccess, onClose }) {
             type="button"
             className="auth-close"
             onClick={onClose}
-            aria-label="Close login"
+            aria-label="Back to preview"
+            title="Back to preview"
           >
             ×
           </button>
         )}
 
-        <div className="auth-form-wrap">
+        <div className="auth-card">
           <div className="auth-mobile-brand">
-            <span className="auth-brand-mark">T</span>
-            <span>tulivo</span>
+            <img
+              src={TULIVO_LOGO}
+              alt="Tulivo logo"
+              className="auth-brand-logo"
+            />
+            <div>
+              <span>TULIVO</span>
+              <small>The Finest Ever Made</small>
+            </div>
           </div>
 
           <span className="auth-eyebrow">
-            {mode === "login" ? "WELCOME BACK" : "JOIN THE TULIVO COMMUNITY"}
+            {mode === "login" ? "MEMBER SIGN IN" : "CREATE YOUR ACCOUNT"}
           </span>
 
           <h2>
-            {mode === "login"
-              ? "Good to see you."
-              : "Create your account."}
+            {mode === "login" ? "Enter the Atelier." : "Join Tulivo."}
           </h2>
 
           <p className="auth-subtitle">
             {mode === "login"
-              ? "Enter your details to continue shopping."
-              : "Sign up to make your next visit personal."}
+              ? "Sign in to view pricing, select shades, place orders, and track dispatches."
+              : "Create a free member account to unlock the complete Tulivo experience."}
           </p>
 
-          <div className="auth-tabs">
+          <div className="auth-tabs" role="tablist">
             <button
               type="button"
+              role="tab"
+              aria-selected={mode === "login"}
               className={mode === "login" ? "active" : ""}
               onClick={() => {
                 setMode("login");
@@ -188,6 +247,8 @@ export default function Login({ onSuccess, onClose }) {
 
             <button
               type="button"
+              role="tab"
+              aria-selected={mode === "register"}
               className={mode === "register" ? "active" : ""}
               onClick={() => {
                 setMode("register");
@@ -241,9 +302,7 @@ export default function Login({ onSuccess, onClose }) {
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   autoComplete={
-                    mode === "login"
-                      ? "current-password"
-                      : "new-password"
+                    mode === "login" ? "current-password" : "new-password"
                   }
                   minLength={mode === "register" ? 8 : undefined}
                   maxLength={72}
@@ -278,18 +337,23 @@ export default function Login({ onSuccess, onClose }) {
               disabled={loading}
             >
               {loading
-                ? "Please wait..."
+                ? "Verifying..."
                 : mode === "login"
-                  ? "Sign in to Tulivo"
-                  : "Create my account"}
-              {!loading && <span>→</span>}
+                  ? "Unlock Tulivo Store"
+                  : "Create Member Account"}
+              {!loading && <span aria-hidden="true">→</span>}
             </button>
           </form>
 
-          <p className="auth-terms">
-            By continuing, you agree to use Tulivo responsibly and
-            keep your account credentials secure.
-          </p>
+          {onClose && (
+            <button
+              type="button"
+              className="auth-back-link"
+              onClick={onClose}
+            >
+              ← Return to gallery preview
+            </button>
+          )}
         </div>
       </section>
     </div>

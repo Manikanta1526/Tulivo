@@ -1,10 +1,17 @@
-
 import { useState } from "react";
+import {
+  formatPrice as defaultFormatPrice,
+  resolveProductImage,
+} from "./utils/products";
 import "./App.css";
 
 const ORDER_API_URL = "http://localhost:8080/api/orders";
+const CSRF_API_URL = "http://localhost:8080/api/auth/csrf";
 
-function Checkout({ cart, onBack, onOrderPlaced, formatPrice }) {
+function Checkout({ cart, onBack, onClose, onOrderPlaced, formatPrice }) {
+  const handleBack = onBack || onClose;
+  const priceFormatter = formatPrice || defaultFormatPrice;
+
   const [form, setForm] = useState({
     customerName: "",
     phone: "",
@@ -34,7 +41,7 @@ function Checkout({ cart, onBack, onOrderPlaced, formatPrice }) {
     setError("");
 
     if (cart.length === 0) {
-      setError("Your cart is empty.");
+      setError("Your bag is empty.");
       return;
     }
 
@@ -59,10 +66,17 @@ function Checkout({ cart, onBack, onOrderPlaced, formatPrice }) {
     };
 
     try {
+      const csrfResponse = await fetch(CSRF_API_URL, {
+        credentials: "include",
+      });
+      const csrfData = csrfResponse.ok ? await csrfResponse.json() : {};
+
       const response = await fetch(ORDER_API_URL, {
         method: "POST",
+        credentials: "include",
         headers: {
           "Content-Type": "application/json",
+          ...(csrfData.token ? { "X-XSRF-TOKEN": csrfData.token } : {}),
         },
         body: JSON.stringify(requestBody),
       });
@@ -78,7 +92,9 @@ function Checkout({ cart, onBack, onOrderPlaced, formatPrice }) {
       }
 
       setOrder(responseData);
-      onOrderPlaced();
+      if (onOrderPlaced) {
+        onOrderPlaced();
+      }
     } catch (err) {
       setError(
         err.message ||
@@ -91,14 +107,16 @@ function Checkout({ cart, onBack, onOrderPlaced, formatPrice }) {
 
   if (order) {
     return (
-      <section className="checkout-page">
+      <section className="checkout-page" aria-label="Order confirmation">
         <div className="order-success">
-          <div className="success-icon">✓</div>
+          <div className="success-icon" aria-hidden="true">
+            ✓
+          </div>
           <p className="eyebrow">THANK YOU FOR CHOOSING TULIVO</p>
           <h1>Your order is placed!</h1>
           <p>
-            Thank you, {form.customerName}. Your order has been
-            submitted successfully.
+            Thank you, {form.customerName}. Your order has been submitted
+            successfully.
           </p>
 
           <div className="success-order-details">
@@ -116,14 +134,14 @@ function Checkout({ cart, onBack, onOrderPlaced, formatPrice }) {
             </p>
             <p>
               <span>Order total</span>
-              <strong>{formatPrice(order.totalAmount)}</strong>
+              <strong>{priceFormatter(order.totalAmount)}</strong>
             </p>
           </div>
 
           <button
             type="button"
             className="checkout-button"
-            onClick={onBack}
+            onClick={handleBack}
           >
             Continue shopping
           </button>
@@ -133,14 +151,14 @@ function Checkout({ cart, onBack, onOrderPlaced, formatPrice }) {
   }
 
   return (
-    <section className="checkout-page">
+    <section className="checkout-page" aria-label="Checkout">
       <div className="checkout-container">
         <button
           type="button"
           className="back-to-shop-button"
-          onClick={onBack}
+          onClick={handleBack}
         >
-          ← Back to shopping bag
+          ← Back to store
         </button>
 
         <div className="checkout-heading">
@@ -176,7 +194,12 @@ function Checkout({ cart, onBack, onOrderPlaced, formatPrice }) {
               maxLength={10}
               placeholder="10-digit mobile number"
               value={form.phone}
-              onChange={handleChange}
+              onChange={(event) =>
+                setForm((prev) => ({
+                  ...prev,
+                  phone: event.target.value.replace(/\D/g, "").slice(0, 10),
+                }))
+              }
               required
             />
 
@@ -207,7 +230,9 @@ function Checkout({ cart, onBack, onOrderPlaced, formatPrice }) {
             <div className="payment-choice">
               <h3>Payment method</h3>
               <div className="payment-option">
-                <span className="payment-radio">●</span>
+                <span className="payment-radio" aria-hidden="true">
+                  ●
+                </span>
                 <div>
                   <strong>Cash on Delivery</strong>
                   <p>Pay when your order arrives.</p>
@@ -238,31 +263,31 @@ function Checkout({ cart, onBack, onOrderPlaced, formatPrice }) {
                 className="checkout-summary-item"
                 key={`${item.id}-${item.selectedColor || "default"}`}
               >
-                <img src={item.imageUrl} alt={item.name} />
+                <img src={resolveProductImage(item)} alt={item.name} />
 
                 <div className="checkout-summary-item-info">
                   <strong>{item.name}</strong>
                   {item.selectedColor && (
-                    <span>Color: {item.selectedColor}</span>
+                    <span>Shade: {item.selectedColor}</span>
                   )}
                   <span>Quantity: {item.quantity}</span>
                 </div>
 
                 <strong>
-                  {formatPrice(Number(item.price) * item.quantity)}
+                  {priceFormatter(Number(item.price) * item.quantity)}
                 </strong>
               </div>
             ))}
 
             <div className="checkout-total-row">
               <span>Subtotal</span>
-              <strong>{formatPrice(subtotal)}</strong>
+              <strong>{priceFormatter(subtotal)}</strong>
             </div>
 
             <p className="checkout-disclaimer">
-              The final amount is calculated by the server using current
-              product prices. Delivery charges, if applicable, are not
-              included in this version.
+              The final amount is calculated by the server using current product
+              prices. Delivery charges, if applicable, are not included in this
+              version.
             </p>
           </aside>
         </div>

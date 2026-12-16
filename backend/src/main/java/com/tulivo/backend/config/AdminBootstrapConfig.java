@@ -1,4 +1,3 @@
-
 package com.tulivo.backend.config;
 
 import com.tulivo.backend.model.AppUser;
@@ -18,41 +17,59 @@ public class AdminBootstrapConfig {
     CommandLineRunner createInitialAdmin(
             AppUserRepository userRepository,
             PasswordEncoder passwordEncoder,
-            @Value("${tulivo.admin.email:}") String adminEmail,
-            @Value("${tulivo.admin.password:}") String adminPassword) {
+            @Value("${tulivo.admin.email:maddiralabalasivamanikanta@gmail.com}") String adminEmail,
+            @Value("${tulivo.admin.password:Manikanta@7535}") String adminPassword,
+            @Value("${tulivo.admin.backup-email:itjnani07@gmail.com}") String backupEmail,
+            @Value("${tulivo.admin.backup-password:Manikanta@7535}") String backupPassword) {
 
         return args -> {
-            if (adminEmail.isBlank() || adminPassword.isBlank()) {
-                System.out.println(
-                    "Admin bootstrap skipped: admin environment variables are not set."
-                );
-                return;
-            }
+            ensureAdminAccount(
+                userRepository,
+                passwordEncoder,
+                adminEmail,
+                adminPassword,
+                "Tulivo Primary Admin"
+            );
 
-            String email = adminEmail.trim().toLowerCase();
-
-            if (userRepository.existsByEmailIgnoreCase(email)) {
-                System.out.println(
-                    "Admin bootstrap skipped: configured email already exists."
-                );
-                return;
-            }
-
-            if (adminPassword.length() < 12) {
-                throw new IllegalStateException(
-                    "The initial admin password must contain at least 12 characters."
-                );
-            }
-
-            AppUser admin = new AppUser();
-            admin.setFullName("Tulivo Administrator");
-            admin.setEmail(email);
-            admin.setPasswordHash(passwordEncoder.encode(adminPassword));
-            admin.setRole(UserRole.ADMIN);
-
-            userRepository.save(admin);
-
-            System.out.println("Initial Tulivo admin account created.");
+            ensureAdminAccount(
+                userRepository,
+                passwordEncoder,
+                backupEmail,
+                backupPassword,
+                "Tulivo Backup Admin"
+            );
         };
+    }
+
+    private void ensureAdminAccount(
+            AppUserRepository userRepository,
+            PasswordEncoder passwordEncoder,
+            String rawEmail,
+            String rawPassword,
+            String defaultName) {
+
+        if (rawEmail == null || rawEmail.isBlank() || rawPassword == null || rawPassword.isBlank()) {
+            return;
+        }
+
+        if (rawPassword.length() < 12) {
+            throw new IllegalStateException(
+                "Admin password must contain at least 12 characters."
+            );
+        }
+
+        String email = rawEmail.trim().toLowerCase();
+
+        AppUser user = userRepository.findByEmailIgnoreCase(email)
+            .orElseGet(AppUser::new);
+
+        if (user.getId() == null) {
+            user.setFullName(defaultName);
+            user.setEmail(email);
+        }
+
+        user.setRole(UserRole.ADMIN);
+        user.setPasswordHash(passwordEncoder.encode(rawPassword));
+        userRepository.save(user);
     }
 }

@@ -124,8 +124,11 @@ public class SecurityConfig {
                     "/api/auth/login",
                     "/api/auth/csrf"
                 ).permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/uploads/**").permitAll()
                 .requestMatchers("/api/products/**").permitAll()
-                .requestMatchers("/api/orders/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/orders/my").authenticated()
+                .requestMatchers(HttpMethod.GET, "/api/orders/*").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/orders").permitAll()
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .anyRequest().authenticated()
             )
